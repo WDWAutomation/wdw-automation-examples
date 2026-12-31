@@ -4,6 +4,8 @@ Try five procurement and retail workflows with Node.js 20 or later. No package i
 
 ## Start offline
 
+[Compare prices and restocks by SKU](price-tracking/) with a sample CSV, a 20-second walkthrough and an importable n8n workflow. Preview without credentials, then optionally schedule Worker 002.
+
 Run `node run.mjs package` to see why an ordering system should check the exact distributor SKU and packaging together. The example deliberately puts the reel first. It returns the selected cut tape code and stops on missing or ambiguous matches. It uses illustrative records. Map your own data to the two fields before reusing this function.
 
 Run `node --test test.mjs` for offline checks. Each preview prints the input that would be sent.
