@@ -1,0 +1,35 @@
+{
+  "products": [
+    {
+      "manufacturer": "Texas Instruments",
+      "mpn": "NE555P",
+      "quantity": 35
+    },
+    {
+      "manufacturer": "Texas Instruments",
+      "mpn": "LM358P",
+      "quantity": 35
+    },
+    {
+      "manufacturer": "Texas Instruments",
+      "mpn": "INA219AIDCNR",
+      "quantity": 35
+    },
+    {
+      "manufacturer": "Texas Instruments",
+      "mpn": "SN74HC595N",
+      "quantity": 35
+    },
+    {
+      "manufacturer": "Texas Instruments",
+      "mpn": "LM35DZ/NOPB",
+      "quantity": 35
+    },
+    {
+      "manufacturer": "ON Semiconductor",
+      "mpn": "1N4148",
+      "quantity": 100
+    }
+  ],
+  "useCatalog": true
+}

@@ -1,0 +1,70 @@
+{
+  "name": "Check DigiKey packaging before accepting a SKU",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "name": "Manual launch",
+      "type": "n8n-nodes-base.manualTrigger",
+      "parameters": {},
+      "id": "d59156d5-44e3-4123-80ad-8d48567ab09f",
+      "typeVersion": 1,
+      "position": [
+        240,
+        260
+      ]
+    },
+    {
+      "name": "Sample order",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "return [{json:{sku:'296-23770-1-ND',packaging:'cut tape',options:[{sku:'296-23770-2-ND',packaging:'reel'},{sku:'296-23770-1-ND',packaging:'cut tape'}]}}];"
+      },
+      "id": "b5951ea8-0209-438a-aa8a-e277ddee8a82",
+      "typeVersion": 2,
+      "position": [
+        500,
+        260
+      ]
+    },
+    {
+      "name": "Verify packaging",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "return $input.all().map(({json:r})=>{const hits=r.options.filter(x=>x.sku===r.sku && x.packaging===r.packaging);return {json:{requested:r.sku,packaging:r.packaging,decision:r.sku && r.packaging && hits.length===1?'Matched':'Review required'}}});"
+      },
+      "id": "cd42355b-febe-4468-b1ed-5b77a9fd5d4f",
+      "typeVersion": 2,
+      "position": [
+        760,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Manual launch": {
+      "main": [
+        [
+          {
+            "node": "Sample order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample order": {
+      "main": [
+        [
+          {
+            "node": "Verify packaging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
