@@ -1,0 +1,13 @@
+{
+  "watchlist": "wdw-n8n-boards",
+  "products": [
+    {
+      "sku": "SC0915",
+      "url": "https://shop.pimoroni.com/products/raspberry-pi-pico"
+    },
+    {
+      "sku": "SC0915",
+      "url": "https://thepihut.com/products/raspberry-pi-pico"
+    }
+  ]
+}

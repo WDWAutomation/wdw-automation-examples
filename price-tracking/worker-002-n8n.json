@@ -1,0 +1,218 @@
+{
+  "name": "Compare SKU prices and flag restocks with Apify",
+  "nodes": [
+    {
+      "id": "27738338-2ca4-4863-a744-af7f25a53256",
+      "name": "Build price and restock digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1050,
+        100
+      ],
+      "parameters": {
+        "jsCode": " const o=$input.first().json\n if(!Number.isInteger(o.requested)||!Number.isInteger(o.delivered)||!Array.isArray(o.issues)||!Array.isArray(o.changes)||typeof o.capped!=='boolean'||!o.requested||o.delivered<0||o.delivered>o.requested)throw Error('Expected Worker 002 OUTPUT. Inspect the Apify run before retrying.')\n const alerts=o.changes.map(r=>({\n sku:r.sku,url:r.url,price:r.price,currency:r.currency,previousPrice:r.previousPrice,percent:r.percent,availability:r.availability,\n signals:[...(r.restocked?['restock']:[]),...(['rise','drop'].includes(r.status)?[r.status]:r.restocked?[]:[r.status])]\n }))\n const needsReview=o.capped||o.issues.length>0||o.delivered!==o.requested\n const lines=alerts.map(r=>[r.sku||r.url,r.signals.join(' + '),r.currency,r.price,r.percent==null?'':r.percent+'%'].join(' ').trim())\n return [{json:{watchlist:o.watchlist,needsReview,hasChanges:alerts.length>0,summary:[needsReview?'Review coverage':'Coverage complete',o.delivered+'/'+o.requested+' delivered',...lines,...(!alerts.length?['No changes reported in delivered checks']:[])].join('\\n'),alerts,issues:o.issues,capped:o.capped}}]"
+      }
+    },
+    {
+      "id": "d6825873-993e-4806-abf4-2d29e9d9bd19",
+      "name": "Preview without charges",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "98ac211a-e5c0-4403-9fc8-8906c23e97ff",
+      "name": "Sample Worker 002 output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"watchlist\": \"wdw-n8n-boards\",\n  \"requested\": 2,\n  \"delivered\": 2,\n  \"capped\": false,\n  \"issues\": [],\n  \"changes\": [\n    {\n      \"sku\": \"SC0915\",\n      \"url\": \"https://shop.pimoroni.com/products/raspberry-pi-pico\",\n      \"status\": \"drop\",\n      \"previousPrice\": 4.5,\n      \"price\": 3.75,\n      \"currency\": \"GBP\",\n      \"percent\": -16.67,\n      \"availability\": \"InStock\",\n      \"restocked\": true\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "add811cd-10a9-44db-ac2b-e0bebcbae561",
+      "name": "Daily at 8 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        340
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "edc5d5d9-52ef-4a4f-b879-b0d48daaaa1c",
+      "name": "Configure live watchlist",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        340
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"enabled\": false,\n  \"watchlist\": \"wdw-n8n-boards\",\n  \"products\": [\n    {\n      \"sku\": \"SC0915\",\n      \"url\": \"https://shop.pimoroni.com/products/raspberry-pi-pico\"\n    },\n    {\n      \"sku\": \"SC0915\",\n      \"url\": \"https://thepihut.com/products/raspberry-pi-pico\"\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "c4472af5-9d63-4412-bf3c-719fe8408ad4",
+      "name": "Require explicit opt in",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        490,
+        340
+      ],
+      "parameters": {
+        "jsCode": "const {enabled,watchlist,products}=$input.first().json\nif(enabled!==true)return []\nif(!/^[a-z][a-z0-9-]{0,39}$/.test(watchlist)||!Array.isArray(products)||!products.length||products.length>20||products.some(p=>!p?.url?.startsWith('https://')||!p.sku))throw Error('Supply a valid watchlist and 1 to 20 linked SKUs')\nreturn [{json:{watchlist,products}}]"
+      }
+    },
+    {
+      "id": "70b92254-b781-48dd-ad06-365803940879",
+      "name": "Run Worker 002 on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/wdw_automation~wdw-price-watch/run-sync",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 310000
+        }
+      }
+    },
+    {
+      "id": "2653402f-430d-416d-8259-7ed6e0041ba0",
+      "name": "Preview instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -220
+      ],
+      "parameters": {
+        "width": 700,
+        "height": 180,
+        "content": "## Free preview\nExecute manually with illustrative data. Open the digest to see one SKU with both a price drop and a restock. Connect a notification node after it if desired."
+      }
+    },
+    {
+      "id": "15d5782b-a073-49bc-b151-3d415f2b8952",
+      "name": "Live setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        550
+      ],
+      "parameters": {
+        "width": 1020,
+        "height": 250,
+        "content": "## Optional paid checks • off by default\nSet Header Auth on the HTTP node (Authorization with Bearer followed by your Apify token). Replace the example products, use a unique watchlist, set enabled to true and confirm your time zone before publishing. Each successful check costs $0.003 including baselines. Avoid overlapping runs. Check Apify before retrying a timeout.\n\n[Free spreadsheet tracker](https://wdwautomation.com/bulk-price-tracker/)"
+      }
+    }
+  ],
+  "connections": {
+    "Preview without charges": {
+      "main": [
+        [
+          {
+            "node": "Sample Worker 002 output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample Worker 002 output": {
+      "main": [
+        [
+          {
+            "node": "Build price and restock digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily at 8 AM": {
+      "main": [
+        [
+          {
+            "node": "Configure live watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configure live watchlist": {
+      "main": [
+        [
+          {
+            "node": "Require explicit opt in",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require explicit opt in": {
+      "main": [
+        [
+          {
+            "node": "Run Worker 002 on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Worker 002 on Apify": {
+      "main": [
+        [
+          {
+            "node": "Build price and restock digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
